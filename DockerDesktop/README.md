@@ -164,9 +164,9 @@ docker compose down
 | Parameter | Default | Purpose |
 |---|---|---|
 | `-OpenAiApiKey <sk-...>` | — | Real OpenAI key. Written into `.work/aiconfiguration.json`; never committed |
-| `-Model <id>` | `gpt-4o-mini` | OpenAI text/image model id |
+| `-Model <id>` | `gpt-6-luna` | OpenAI text/image model id |
 | `-EmbeddingModel <id>` | `text-embedding-3-small` | OpenAI embedding model id |
-| `-ImageTag <tag>` | `2026.2.277.65` | Docker Hub tag of `webconbps/aiproxy` to run |
+| `-ImageTag <tag>` | `2027.1.30.84` | Docker Hub tag of `webconbps/aiproxy` to run |
 | `-Image <ref>` | — | Full image reference override (any registry) |
 | `-HttpsPort <n>` | `7033` | Host port mapped to container `8081` (HTTPS/mTLS) |
 | `-HttpPort <n>` | `5298` | Host port mapped to container `8080` (plain HTTP) |
@@ -183,7 +183,7 @@ The provider-configuration schema changed between releases. Use the file that ma
 
 | Image tag | File to use (`config/`) | Schema |
 |---|---|---|
-| **2026.2.x** (default) | `config/aiconfiguration.json` | `AiTaskTypesConfiguration` + models with `Id` |
+| **2027.1.x** (default) and **2026.2.x** | `config/aiconfiguration.json` | `AiTaskTypesConfiguration` + models with `Id` |
 | **2026.1.x** | copy `config/aiconfiguration.2026.1.json` over `config/aiconfiguration.json` first | `MethodTypesConfiguration` + models by `Name` |
 
 ```powershell
@@ -231,10 +231,19 @@ docker compose -f docker-compose.yml restart
 > works and is unchanged.
 
 The default endpoint is OpenAI's public API; `ModelName` values are OpenAI model ids (for example
-`gpt-4o-mini`, `text-embedding-3-small`). To use a different provider, change `Type` (the image also
+`gpt-6-luna`, `text-embedding-3-small`). To use a different provider, change `Type` (the image also
 supports `AzureAi`, `Gemini`, and `OpenAiApiCompatible`) and the matching `ProviderConfiguration`.
-Since **2026.2.277.65** the `Gemini` type also covers the **Gemini 3.x** family through the EU multi-region
-Vertex AI endpoint, including multi-step tool calling.
+The `Gemini` type also covers the **Gemini 3.x** family and, since **2027.1.30.84**, **Gemini 4** through the
+EU multi-region Vertex AI endpoint, including multi-step tool calling.
+
+**Model retirement.** OpenAI shuts down `gpt-4o-mini` on **2027-01-14** and `whisper-1` on **2027-02-26**
+([deprecations](https://developers.openai.com/api/docs/deprecations)). Earlier versions of this sample used
+both; the sample now uses `gpt-6-luna` (not available on the OpenAI free tier) and `gpt-transcribe`.
+Re-run `deploy.ps1` to render the new template, or change the names in the Config UI.
+
+A model entry needs only the sections for what it can do (`TextModel`, `ImageModel`, `AudioModel`,
+`EmbeddingModel`). Since **2027.1.30.84** a model without the matching section is left out of the model
+list in WEBCON and of the fallback queue for that task.
 
 **Provider timeout (`TimeoutSeconds`).** Since 2026.2.135.35 you can set an optional per-connection
 timeout inside `ProviderConfiguration`. When a call exceeds it, the proxy aborts and fails over to the
@@ -432,7 +441,9 @@ docker exec -it aiproxy-gs /bin/bash
 | **Config UI: TLS warning / client-cert prompt over HTTPS** | Expected for a self-signed sandbox. Run `deploy.ps1 -InstallCertLocally` to trust the server cert; dismiss the client-cert prompt (`/config-ui` does not need it). The plain-HTTP URL does not help — the app force-redirects HTTP to HTTPS. |
 | **Config UI login rejected** | Wrong access key. Use the value `deploy.ps1` printed (the `CONFIG_ADMIN_ACCESS_KEY` in `.env` / `ConfigAdmin__AccessKey` env var), or re-run `deploy.ps1 -ConfigAdminAccessKey "<your-key>"`. |
 | **`401` from OpenAI** on AI calls | The `ApiKey` in `.work\aiconfiguration.json` is empty or wrong. Edit the file (or use the Config UI) and `docker compose restart`. |
-| **`404` / model not found from OpenAI** | Each `ModelName` must be a valid OpenAI model id (for example `gpt-4o-mini`, `text-embedding-3-small`). |
+| **`404` / model not found from OpenAI** | Each `ModelName` must be a valid OpenAI model id (for example `gpt-6-luna`, `text-embedding-3-small`). `gpt-4o-mini` stops working on 2027-01-14 and `whisper-1` on 2027-02-26. |
+| **A model is missing from the list for an operation in WEBCON** | Its entry in `aiconfiguration.json` has no section for that task type (`AudioModel`, `ImageModel`, `EmbeddingModel` or `TextModel`). Since 2027.1.30.84 such models are skipped. |
+| **`400 invalid_client`** from `/token` in client id/secret mode | The client id or secret in the request is empty. Enter the pair you passed to `deploy.ps1` in WEBCON Studio. Before 2027.1.30.84 this case returned `401`. With mTLS both may be empty. |
 | **Port `7033`/`5298` already in use** | Re-run with `-HttpsPort` / `-HttpPort`, or stop the conflicting service. |
 
 ---
@@ -445,7 +456,7 @@ DockerDesktop/
 ├── teardown.ps1                     docker compose down + clean up local certs (optional .work/.env purge)
 ├── docker-compose.yml               the AI Proxy service (SelfHosted, no Key Vault, mTLS, host ports 7033/5298)
 └── config/
-    ├── aiconfiguration.json         OpenAI provider - 2026.2 schema (AiTaskTypesConfiguration + Id), key placeholder
+    ├── aiconfiguration.json         OpenAI provider - 2026.2+ schema (AiTaskTypesConfiguration + Id), key placeholder
     └── aiconfiguration.2026.1.json  OpenAI provider - 2026.1.x schema (MethodTypesConfiguration + Name)
 ```
 

@@ -8,7 +8,7 @@ name: webcon-aiproxy-gs
 
 services:
   ai-proxy:
-    image: ${AIPROXY_IMAGE:-webconbps/aiproxy:2026.2.277.65}
+    image: ${AIPROXY_IMAGE:-webconbps/aiproxy:2027.1.30.84}
     container_name: aiproxy-gs
     restart: unless-stopped
     ports:

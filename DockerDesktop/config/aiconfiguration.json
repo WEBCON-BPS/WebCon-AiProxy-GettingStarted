@@ -18,13 +18,13 @@
       "Description": "Sandbox model for the Docker Desktop getting-started. ModelName values are OpenAI model ids.",
       "Factor": 1.0,
       "TextModel": {
-        "ModelName": "gpt-4o-mini"
+        "ModelName": "gpt-6-luna"
       },
       "ImageModel": {
-        "ModelName": "gpt-4o-mini"
+        "ModelName": "gpt-6-luna"
       },
       "AudioModel": {
-        "ModelName": "whisper-1"
+        "ModelName": "gpt-transcribe"
       },
       "EmbeddingModel": {
         "ModelName": "text-embedding-3-small"

@@ -17,13 +17,13 @@
       "Name": "Azure GPT (sandbox)",
       "Description": "Sandbox model. ModelName values are your Azure deployment names.",
       "TextModel": {
-        "ModelName": "gpt-4o-mini"
+        "ModelName": "gpt-6-luna"
       },
       "ImageModel": {
-        "ModelName": "gpt-4o-mini"
+        "ModelName": "gpt-6-luna"
       },
       "AudioModel": {
-        "ModelName": "whisper"
+        "ModelName": "gpt-transcribe"
       },
       "EmbeddingModel": {
         "ModelName": "text-embedding-3-small"

@@ -31,7 +31,7 @@ param parKvName string
 param parMiPrincipalId string
 
 @description('Capacity (x1000 TPM) per model deployment')
-param parModelCapacity int = 10
+param parModelCapacity int = 50
 
 @description('Resource tags')
 param parTags object = {
@@ -81,10 +81,10 @@ resource resProject 'Microsoft.CognitiveServices/accounts/projects@2025-09-01' =
 
 var varModels = [
   {
-    name: 'gpt-4o-mini'
+    name: 'gpt-6-luna'
     format: 'OpenAI'
-    model: 'gpt-4o-mini'
-    version: '2024-07-18'
+    model: 'gpt-6-luna'
+    version: '2026-09-22'
   }
   {
     name: 'text-embedding-3-small'

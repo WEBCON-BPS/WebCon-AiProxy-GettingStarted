@@ -48,7 +48,7 @@ rg-aiproxy-gs-<suffix>
 ├─ Key Vault                         aiproxy-certificate-pem (TLS cert + mTLS trust + JWT signing key),
 │                                    AiAzureEndpoint, AiAzureApiKey
 ├─ Container Instance (public FQDN)  the AI Proxy — only port 8081 (HTTPS/mTLS) is public; 8080 (HTTP) stays internal
-└─ AI Foundry + project + models     OPTIONAL (-DeployFoundry): gpt-4o-mini + text-embedding-3-small,
+└─ AI Foundry + project + models     OPTIONAL (-DeployFoundry): gpt-6-luna + text-embedding-3-small,
                                      firewalled so only the container can reach it
 ```
 
@@ -88,7 +88,7 @@ byte-for-byte identical to the one the container serves. There is no CA chain an
 validation — the check is purely thumbprint equality. `/health` and `/config-ui` are exempt from the
 client-certificate check; every other endpoint returns `401` without one.
 
-> **Changed in 2026.2.260.63** (and therefore in the default 2026.2.277.65):
+> **Changed in 2026.2.260.63** (and therefore in the default 2027.1.30.84):
 >
 > - `AppConfiguration__AzureKeyVault__SecretName` was **removed**. The certificate secret is now named by
 >   `AppConfiguration__SelfHosted__Certificate__SecretName`, and with `UseAzureKeyVault=true` the app
@@ -143,7 +143,7 @@ URL.
 
 | Parameter | Default | Purpose |
 |---|---|---|
-| `-ImageTag <tag>` | `2026.2.277.65` | Docker Hub tag of `webconbps/aiproxy` to deploy |
+| `-ImageTag <tag>` | `2027.1.30.84` | Docker Hub tag of `webconbps/aiproxy` to deploy |
 | `-Image <ref>` | — | Full image reference override (any registry) |
 | `-DeployFoundry` | off | Also create an AI Foundry + project + models and wire the `AiAzure*` secrets |
 | `-FoundryLocation <region>` | `swedencentral` | Region for the AI Foundry account |
@@ -162,7 +162,7 @@ The provider-configuration schema changed between releases. Use the file that ma
 
 | Image tag | File to use (`config/`) | Schema |
 |---|---|---|
-| **2026.2.x** (default) | `config/aiconfiguration.json` | `AiTaskTypesConfiguration` + models with `Id` |
+| **2027.1.x** (default) and **2026.2.x** | `config/aiconfiguration.json` | `AiTaskTypesConfiguration` + models with `Id` |
 | **2026.1.x** | copy `config/aiconfiguration.2026.1.json` over `config/aiconfiguration.json` first | `MethodTypesConfiguration` + models by `Name` |
 
 ```powershell
@@ -196,8 +196,21 @@ az keyvault secret set --vault-name kvaipxgs<suffix> --name AiAzureApiKey  --val
 ```
 
 **`-DeployFoundry`** creates an Azure AI Foundry (AIServices) account, a default project, and two
-model deployments (`gpt-4o-mini`, `text-embedding-3-small`), then seeds `AiAzureEndpoint` and
+model deployments (`gpt-6-luna`, `text-embedding-3-small`), then seeds `AiAzureEndpoint` and
 `AiAzureApiKey`.
+
+**Your own endpoint.** Each `ModelName` in `config/aiconfiguration.json` is a **deployment name**, so your
+resource needs deployments named `gpt-6-luna` and `text-embedding-3-small`, or change the names in the file.
+Azure retires `gpt-4o-mini` (the default in earlier versions of this sample) on 2027-04-14 and `whisper` on
+2027-02-26; see the
+[retirement schedule](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule).
+
+**Audio transcription** is not configured here, because `-DeployFoundry` creates no speech model.
+A model entry needs only the sections for what it can do (`TextModel`, `ImageModel`, `AudioModel`,
+`EmbeddingModel`). Since **2027.1.30.84** a model without the matching section is left out of the model
+list in WEBCON and of the fallback queue for that task, so WEBCON shows no model for transcription. To
+enable it, deploy a transcription model and add
+`"AudioModel": { "ModelName": "<deployment-name>" }` to the model entry.
 
 **Provider timeout (`TimeoutSeconds`).** Since **2026.2.135.35** `ProviderConfiguration` accepts an
 optional `TimeoutSeconds`; when a call exceeds it the proxy aborts and fails over to the next model
@@ -339,6 +352,7 @@ Foundry are *soft-deleted*; to release their names immediately, the script print
 | **Mutual TLS: the certificate is correct but the connection still fails** | Validation is an **exact SHA-1 thumbprint** match. If anything terminates TLS between the Portal and the container (Application Gateway, Front Door, APIM, a reverse proxy, or Container Apps ingress), the Portal sees that hop's certificate and/or the client certificate is stripped, so the connection fails even with the correct certificate. Plain ACI does not terminate TLS. Compare the served thumbprint (see [Verification](#verification)) with the uploaded one, and **run the check from the Portal host**. |
 | **`401` without a certificate** | Expected on every endpoint except `/health` and `/config-ui`. A **wrong** certificate (thumbprint mismatch) drops the TLS connection instead. A `401` *with* the correct certificate originates from the authorization layer (a missing Bearer token), not from a certificate problem. |
 | **`404` from the AI provider** after unblocking the firewall | `AiAzureEndpoint` must end with `/openai/v1/`, and each `ModelName` in `aiconfiguration.json` must equal the **deployment** name in your Foundry/OpenAI resource. |
+| **A model is missing from the list for an operation in WEBCON** (for example transcription) | Its entry in `aiconfiguration.json` has no section for that task type (`AudioModel`, `ImageModel`, `EmbeddingModel` or `TextModel`). Since 2027.1.30.84 such models are skipped. Add the section with a deployed model. |
 
 ---
 
@@ -354,7 +368,7 @@ AzureContainerInstances/
 │   └── foundry.bicep                optional AI Foundry + project + models, firewalled to the container
 └── config/
     ├── Dockerfile.config            thin layer that bakes aiconfiguration.json onto the base image
-    ├── aiconfiguration.json         provider config — 2026.2 schema (AiTaskTypesConfiguration + Id)
+    ├── aiconfiguration.json         provider config — 2026.2+ schema (AiTaskTypesConfiguration + Id)
     └── aiconfiguration.2026.1.json  provider config — 2026.1.x schema (MethodTypesConfiguration + Name)
 ```
 

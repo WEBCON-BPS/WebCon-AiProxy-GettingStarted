@@ -16,7 +16,7 @@
   Prerequisites: az CLI (logged in), Docker, openssl. No source build / SDK needed.
 
 .EXAMPLE
-  # Default image (webconbps/aiproxy:2026.2.277.65), mTLS/Portal test, install certs locally:
+  # Default image (webconbps/aiproxy:2027.1.30.84), mTLS/Portal test, install certs locally:
   ./deploy.ps1 -SmokeTest -InstallCertLocally
 
   # Pin a different tag + a working AzureAi provider (remember to match the aiconfiguration schema):
@@ -32,7 +32,7 @@ param(
   [string]$AzureAiApiKey,                           # optional; seeded into KV as AiAzureApiKey
   [string]$CertPassword = 'Sandbox!1',              # password for the exported client PFX (Portal upload)
   [string]$ConfigAdminAccessKey,                    # login key for the config UI; auto-generated (strong) if not supplied
-  [string]$ImageTag = '2026.2.277.65',              # tag of the public Docker Hub image webconbps/aiproxy (pick one matching your aiconfiguration schema)
+  [string]$ImageTag = '2027.1.30.84',               # tag of the public Docker Hub image webconbps/aiproxy (pick one matching your aiconfiguration schema)
   [string]$Image,                                   # full image ref override (any registry/tag); takes precedence over -ImageTag
   [switch]$DeployFoundry,                           # also create an AI Foundry + project + models, locked to the container's IP, and wire AiAzure* secrets
   [string]$FoundryLocation = 'swedencentral',       # region for the AI Foundry account (must offer the chosen models)
@@ -101,7 +101,7 @@ Invoke-Native { docker pull $baseImage }
 
 $localFinal = "aiproxy-gs:local"
 Write-Information "Baking aiconfiguration.json onto $baseImage -> $localFinal"
-Write-Information "  (make sure aiconfiguration.json matches the image's schema - see README: 2026.1 vs 2026.2)"
+Write-Information "  (make sure aiconfiguration.json matches the image's schema - see README: 2026.1 vs 2026.2+)"
 Invoke-Native { docker build --build-arg BASE_IMAGE=$baseImage -f (Join-Path $here 'config/Dockerfile.config') -t $localFinal (Join-Path $here 'config') }
 
 # --- 3. infra.bicep ----------------------------------------------------------
@@ -234,7 +234,7 @@ Write-Host "AzureAi provider (KV secrets, referenced by name in aiconfiguration.
 if ($DeployFoundry) {
   Write-Host "  AI Foundry '$foundryName' ($FoundryLocation) deployed; AiAzureEndpoint / AiAzureApiKey seeded into $kvName"
   Write-Host "  Foundry firewall: Deny-by-default, allowed only from the container IP ($aciIp). Portal cannot reach it."
-  Write-Host "  Models deployed: gpt-4o-mini, text-embedding-3-small"
+  Write-Host "  Models deployed: gpt-6-luna, text-embedding-3-small"
   Write-Host "  IMPORTANT: the CogSvc firewall rule can take ~10-30 min to fully propagate - AI calls may"
   Write-Host "             return 403 'Virtual Network/Firewall rules' until it settles. This is expected."
 } elseif ($AzureAiEndpoint -and $AzureAiApiKey) {

@@ -16,24 +16,29 @@ complete, **disposable, one-command** deployment for a specific compute target.
 > More compute targets (e.g. a VM-based, fully network-private variant) can be added as sibling
 > folders following the same pattern.
 
-All scenarios default to **`2026.2.277.65`**. Changes since the previous default (`2026.2.135.35`)
-that affect these samples:
+All scenarios default to **`2027.1.30.84`**. Changes since the 2026.2.x images that affect these samples:
 
-- **Key Vault certificate setting renamed.** `AppConfiguration__AzureKeyVault__SecretName` was removed;
-  use `AppConfiguration__SelfHosted__Certificate__SecretName`. With Key Vault on, the TLS server
-  certificate is now read from Key Vault as well. The ACI scenario is updated; older deployments must
-  rename the variable.
-- **`/health` no longer requires a client certificate**, so load balancers and Kubernetes probes can
-  use it. The smoke tests now prove mTLS on `POST /token` instead (`401` without a cert).
-- **Optional:** separate certificates per role (HTTPS, mTLS, JWT signing), and a client id/secret
-  alternative to mTLS (`RequireClientCertificate=false`). The samples keep one certificate; the
-  DockerDesktop and Kubernetes scripts switch to client id/secret with `-ClientId`/`-ClientSecret`.
-- **Public Helm chart** on Docker Hub: `oci://registry-1.docker.io/webconbps/webcon-aiproxy`,
-  used by the Kubernetes scenario.
-- **Gemini 3.x** models (EU multi-region Vertex AI), and action generation in AI Process Builder.
+- **Default models replaced.** `gpt-4o-mini` is being retired (OpenAI: 2027-01-14, Azure: 2027-04-14), and so
+  is Whisper (`whisper-1` in OpenAI and `whisper` in Azure: 2027-02-26). The samples now use `gpt-6-luna`, and
+  `gpt-transcribe` for transcription with OpenAI. **An existing deployment keeps its own
+  `aiconfiguration.json`, so change the model names there too.**
+- **Models are matched to the task.** A model without an `AudioModel`, `ImageModel`, `EmbeddingModel` or
+  `TextModel` section is no longer listed or used for the corresponding operations. The Azure sample has no
+  `AudioModel`, because it deploys no speech model.
+- **Update AI Proxy before WEBCON.** Newer WEBCON versions keep the AI Agent and AI Concierge session state
+  themselves and need an AI Proxy that supports it.
+- **Data at the provider.** OpenAI and Azure OpenAI calls are sent with response storage disabled, and error
+  logs no longer contain prompts or file names. The daily cleanup removes only files older than 24 hours;
+  earlier images removed every file in the OpenAI / Azure OpenAI account. Use a dedicated account or
+  project either way.
+- **.NET 10 on Ubuntu 24.04** instead of .NET 8 on Debian. The ports, the paths and the non-root user
+  (UID 1654) are unchanged. This matters only if you build your own image on top and install Debian packages.
+- **`/token` with an empty client id or secret** returns `400 invalid_client` in client id/secret mode
+  (previously `401`). With mTLS both may still be empty.
 
-The **web Config UI** (`/config-ui` over HTTPS) and the per-connection `TimeoutSeconds` from
-2026.2.135.35 are unchanged. See each scenario's README for details.
+The `aiconfiguration.json` schema is the same as in 2026.2.x. When you upgrade from **2026.2.135.35 or
+older** with Key Vault, also rename the certificate setting; see
+[How it works](AzureContainerInstances/README.md#how-it-works) in the ACI scenario.
 
 ## Common prerequisites
 
