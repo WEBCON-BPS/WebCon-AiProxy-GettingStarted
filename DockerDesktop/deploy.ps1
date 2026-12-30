@@ -28,9 +28,9 @@
 [CmdletBinding()]
 param(
   [string]$OpenAiApiKey,                            # real OpenAI key (sk-...). Written into .work\aiconfiguration.json, never committed.
-  [string]$Model = 'gpt-4o-mini',                   # OpenAI text/image model id (replaces the default gpt-4o-mini in the template)
+  [string]$Model = 'gpt-6-luna',                    # OpenAI text/image model id (replaces the default gpt-6-luna in the template)
   [string]$EmbeddingModel = 'text-embedding-3-small', # OpenAI embedding model id
-  [string]$ImageTag = '2026.2.277.65',              # tag of the public Docker Hub image webconbps/aiproxy (match the aiconfiguration schema)
+  [string]$ImageTag = '2027.1.30.84',               # tag of the public Docker Hub image webconbps/aiproxy (match the aiconfiguration schema)
   [string]$Image,                                   # full image ref override (any registry/tag); takes precedence over -ImageTag
   [string]$CertPassword = 'Sandbox!1',              # password for the exported client PFX (Portal upload)
   [string]$ConfigAdminAccessKey,                    # login key for the Config UI (/config-ui); auto-generated (strong) if not supplied
@@ -132,7 +132,7 @@ if ([string]::IsNullOrWhiteSpace($OpenAiApiKey)) {
   $OpenAiApiKey = ''
 }
 $cfg = $cfg.Replace('__OPENAI_API_KEY__', $OpenAiApiKey)
-if ($Model -ne 'gpt-4o-mini')                 { $cfg = $cfg.Replace('gpt-4o-mini', $Model) }
+if ($Model -ne 'gpt-6-luna')                  { $cfg = $cfg.Replace('gpt-6-luna', $Model) }
 if ($EmbeddingModel -ne 'text-embedding-3-small') { $cfg = $cfg.Replace('text-embedding-3-small', $EmbeddingModel) }
 # UTF-8 without BOM (the app's JSON reader does not expect a BOM)
 [IO.File]::WriteAllText((Join-Path $workDir 'aiconfiguration.json'), $cfg, [System.Text.UTF8Encoding]::new($false))

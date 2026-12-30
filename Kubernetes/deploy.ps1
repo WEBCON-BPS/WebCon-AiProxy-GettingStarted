@@ -24,7 +24,7 @@
 [CmdletBinding()]
 param(
   [string]$OpenAiApiKey,                            # real OpenAI key (sk-...). Stored only in the aiproxy-provider-keys Secret.
-  [string]$ImageTag = '2026.2.277.65',              # AI Proxy release; the chart version is derived from it (2026.2.277.65 -> 2026.2.277-65)
+  [string]$ImageTag = '2027.1.30.84',               # AI Proxy release; the chart version is derived from it (2027.1.30.84 -> 2027.1.30-84)
   [string]$ChartVersion,                            # explicit chart version override
   [string]$Namespace = 'aiproxy-gs',
   [string]$CertPassword = 'Sandbox!1',              # password for the exported client PFX (Portal upload)

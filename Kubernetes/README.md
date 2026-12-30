@@ -139,7 +139,7 @@ az group delete -n rg-aiproxy-k8s-gs --yes --no-wait
 | Parameter | Default | Purpose |
 |---|---|---|
 | `-OpenAiApiKey <sk-...>` | reused from the cluster | Real OpenAI key. Stored only in the `aiproxy-provider-keys` Secret; a re-run without it keeps the stored one |
-| `-ImageTag <tag>` | `2026.2.277.65` | AI Proxy release. The chart version is derived from it (`2026.2.277.65` → `2026.2.277-65`); the chart pins the matching image |
+| `-ImageTag <tag>` | `2027.1.30.84` | AI Proxy release. The chart version is derived from it (`2027.1.30.84` → `2027.1.30-84`); the chart pins the matching image |
 | `-ChartVersion <ver>` | derived | Explicit chart version override |
 | `-Namespace <ns>` | `aiproxy-gs` | Target namespace (created if missing) |
 | `-ClientId` / `-ClientSecret` | — (mTLS) | Pass both to authenticate the Portal with a client id/secret instead of mTLS (see below) |
@@ -150,8 +150,9 @@ az group delete -n rg-aiproxy-k8s-gs --yes --no-wait
 
 Everything that is not a secret lives in [`values.yaml`](values.yaml): the image repository, the
 `LoadBalancer` service, references to the three Secrets, and the full `aiconfiguration.json` and
-`appsettings.json`. Edit the models there (same 2026.2 schema as the other scenarios) and re-run
-`deploy.ps1`.
+`appsettings.json`. Edit the models there (same 2026.2+ schema as the other scenarios) and re-run
+`deploy.ps1`. The default models are `gpt-6-luna`, `gpt-transcribe` and `text-embedding-3-small`; OpenAI shuts
+down the earlier defaults `gpt-4o-mini` on 2027-01-14 and `whisper-1` on 2027-02-26.
 
 ### Client id/secret instead of mutual TLS
 
@@ -167,8 +168,9 @@ certificate is still the TLS server certificate and the JWT signing key. Enter t
 secret in WEBCON Studio. Re-run without the two parameters to return to mTLS.
 
 For every option the chart offers (persistence for Config UI edits, per-role certificates,
-`requireClientCertificate: false` with a client id/secret, NetworkPolicy, ServiceMonitor), see
-`helm show readme oci://registry-1.docker.io/webconbps/webcon-aiproxy --version 2026.2.277-65`.
+`requireClientCertificate: false` with a client id/secret, NetworkPolicy, ServiceMonitor, and
+`extraManifests` for extra resources such as a `SecretProviderClass`), see
+`helm show readme oci://registry-1.docker.io/webconbps/webcon-aiproxy --version 2027.1.30-84`.
 
 ---
 
@@ -250,12 +252,14 @@ kubectl logs -n aiproxy-gs deploy/webcon-aiproxy -f
 | Symptom | Cause and resolution |
 |---|---|
 | **`No current kubectl context`** | Enable Kubernetes in Docker Desktop, or run `az aks get-credentials`. |
-| **`helm` cannot pull the chart** | Helm older than 3.8 has no OCI support; upgrade. Chart versions use a dash before the last part: `2026.2.277-65`. |
+| **`helm` cannot pull the chart** | Helm older than 3.8 has no OCI support; upgrade. Chart versions use a dash before the last part: `2027.1.30-84`. |
 | **Service stuck without an address** | Docker Desktop: another process already holds port `8081` on the host. AKS: check `kubectl describe svc webcon-aiproxy -n aiproxy-gs` for load balancer events (quota, policy). |
 | **Pod in `CrashLoopBackOff`** | `kubectl logs -n aiproxy-gs deploy/webcon-aiproxy --previous`. *"Incorrect run for every connector"* or a model `Id` error means the `aiconfiguration.json` schema does not match the image; *"No RSA private key found"* means the PEM key is not PKCS#8 (delete `.work\` and re-run). |
 | **Config UI login rejected** | Use the key the script printed: `kubectl get secret aiproxy-config-admin -n aiproxy-gs -o jsonpath='{.data.ConfigAdmin__AccessKey}'` (base64). |
 | **Config UI edits disappeared** | Expected: persistence is off and the pod was restarted. See [The web Config UI](#the-web-config-ui). |
 | **`401` from OpenAI on AI calls** | No or wrong key. Re-run `./deploy.ps1 -OpenAiApiKey "sk-..."`; the script restarts the pod. |
+| **A model is missing from the list for an operation in WEBCON** | Its entry in `values.yaml` has no section for that task type (`AudioModel`, `ImageModel`, `EmbeddingModel` or `TextModel`). Since 2027.1.30.84 such models are skipped. |
+| **`400 invalid_client`** from `/token` in client id/secret mode | The client id or secret in the request is empty. Enter the pair you passed to `deploy.ps1` in WEBCON Studio. Before 2027.1.30.84 this case returned `401`. |
 | **mTLS fails behind an ingress / gateway** | Something terminates TLS. See [Why a LoadBalancer](#why-a-loadbalancer-and-not-an-ingress). |
 
 ---
